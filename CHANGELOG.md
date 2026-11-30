@@ -28,6 +28,8 @@ serves `/api/v1/projects`.
 - The `ONTOLOGY_ID` argument of `px policy`, `px snapshot`, `px app` and `px query` is now
   `PROJECT_ID`, and `px pull` / `px delete` take `PROJECT`. Messages, help and the command
   reference that `px skill install` gives AI agents say "project".
+- Context notes are listed with scope `project`, the value the platform now speaks, so
+  `px pull` and `px context apply` no longer translate it to `ontology`.
 
 ### Unchanged
 - The workspace layout: `ontologies/<slug>/`, the `ontologies:` list in

@@ -36,7 +36,7 @@ def context_search(query: str, scope: str, project_id: str, top_k: int) -> None:
     """Semantic search across saved context notes."""
     if scope == "project" and not project_id:
         click.echo(click.style("FAIL", fg="red", bold=True)
-                   + ": --scope project requires --ontology <id>.", err=True)
+                   + ": --scope project requires --project <id>.", err=True)
         sys.exit(1)
     try:
         px, url, _ = connected_sdk(require_token=True)
@@ -60,16 +60,15 @@ def write_pulled_context_group(px, *, scope: str, scope_id, root: Path, out_dir:
                                manifest_name: str = "pulled.context.md") -> int:
     """Pull the notes for one (scope, scope_id) into a `.context.md` set + seed state.
 
-    ``scope`` is the CLI frontmatter scope (``project`` | ``global``); the server
-    speaks ``ontology`` for project scope, so it's mapped here. Writes the manifest
+    ``scope`` is the CLI frontmatter scope (``project`` | ``global``), which is
+    also what the server speaks. Writes the manifest
     and body files under ``out_dir`` and merges the seeded idempotency state into
     ``root/.px/context-state.json`` so a following `px context apply` is a no-op.
     Returns the number of notes written (0 when there are none). Shared by
     `px pull` (project scope) and `px context pull` (global scope).
     """
-    server_scope = "ontology" if scope == "project" else "global"
     try:
-        notes = px.list_context_notes(server_scope, scope_id) or []
+        notes = px.list_context_notes(scope, scope_id) or []
     except Exception:  # noqa: BLE001 - context is optional; never fail the pull over it
         return 0
 
@@ -337,9 +336,7 @@ def _reconcile_with_server(px, notes, state) -> int:
         ids: set = set()
         ok = False
         try:
-            # Manifests use `project`; the server/SDK speak `ontology`.
-            server_scope = "ontology" if scope == "project" else scope
-            data = px.list_context_notes(server_scope, scope_id)
+            data = px.list_context_notes(scope, scope_id)
             if isinstance(data, dict):
                 data = data.get("data")
             if isinstance(data, list):
