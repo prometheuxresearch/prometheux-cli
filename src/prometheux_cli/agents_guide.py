@@ -36,7 +36,7 @@ _REFERENCE_ORDER = [
 SKILL_NAME = "prometheux"
 SKILL_DESCRIPTION = (
     "Author and deploy a Prometheux knowledge-graph workspace as code with the px CLI. "
-    "Use when working with Vadalog, Prometheux concepts / ontologies / datasources / apps, "
+    "Use when working with Vadalog, Prometheux projects / concepts / datasources / apps, "
     "lineage-as-code, the context/notes layer, or any px command "
     "(init, validate, plan, apply, pull, run, context, status, delete)."
 )

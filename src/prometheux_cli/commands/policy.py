@@ -45,19 +45,19 @@ def _parse_config(cron, config):
 
 
 @policy.command("list")
-@click.argument("ontology_id")
+@click.argument("project_id")
 @click.option("--concept", "concept_name", default=None, help="Only policies for this concept.")
-def list_cmd(ontology_id: str, concept_name: str) -> None:
-    """List policies for ONTOLOGY_ID."""
+def list_cmd(project_id: str, concept_name: str) -> None:
+    """List policies for PROJECT_ID."""
     px, url, _ = _connect()
     try:
-        rows = px.list_policies(ontology_id, concept_name=concept_name) or []
+        rows = px.list_policies(project_id, concept_name=concept_name) or []
     except Exception as exc:  # noqa: BLE001
         _fail(str(exc))
     if not rows:
-        click.echo(f"No policies in ontology {ontology_id}.")
+        click.echo(f"No policies in project {project_id}.")
         return
-    click.echo(click.style(f"Policies in {ontology_id} at {url}:", bold=True))
+    click.echo(click.style(f"Policies in {project_id} at {url}:", bold=True))
     for p in rows:
         state = click.style("on ", fg="green") if p.get("enabled") else click.style("off", fg="yellow")
         trig = p.get("trigger_type") or "?"
@@ -66,32 +66,32 @@ def list_cmd(ontology_id: str, concept_name: str) -> None:
 
 
 @policy.command("get")
-@click.argument("ontology_id")
+@click.argument("project_id")
 @click.argument("policy_id")
-def get_cmd(ontology_id: str, policy_id: str) -> None:
+def get_cmd(project_id: str, policy_id: str) -> None:
     """Show one policy's full config + last-run status."""
     px, _, _ = _connect()
     try:
-        p = px.get_policy(ontology_id, policy_id)
+        p = px.get_policy(project_id, policy_id)
     except Exception as exc:  # noqa: BLE001
         _fail(str(exc))
     click.echo(_json.dumps(p, indent=2, default=str))
 
 
 @policy.command("create")
-@click.argument("ontology_id")
+@click.argument("project_id")
 @click.argument("concept_name")
 @click.option("--trigger-type", type=click.Choice(["cron", "data_change"]), default="cron",
               show_default=True)
 @click.option("--cron", default=None, help="Cron expression (for --trigger-type cron).")
 @click.option("--config", default=None, help="Raw trigger_config as a JSON object.")
 @click.option("--disabled", is_flag=True, help="Create the policy disabled.")
-def create_cmd(ontology_id, concept_name, trigger_type, cron, config, disabled) -> None:
+def create_cmd(project_id, concept_name, trigger_type, cron, config, disabled) -> None:
     """Create a policy that runs CONCEPT_NAME on a schedule/trigger."""
     trigger_config = _parse_config(cron, config)
     px, _, _ = _connect()
     try:
-        res = px.create_policy(ontology_id, concept_name, trigger_type=trigger_type,
+        res = px.create_policy(project_id, concept_name, trigger_type=trigger_type,
                                trigger_config=trigger_config, enabled=not disabled) or {}
     except Exception as exc:  # noqa: BLE001
         _fail(str(exc))
@@ -101,19 +101,19 @@ def create_cmd(ontology_id, concept_name, trigger_type, cron, config, disabled) 
 
 
 @policy.command("update")
-@click.argument("ontology_id")
+@click.argument("project_id")
 @click.argument("policy_id")
 @click.option("--cron", default=None, help="New cron expression.")
 @click.option("--config", default=None, help="New trigger_config as a JSON object.")
 @click.option("--enable/--disable", "enabled", default=None, help="Enable or disable the policy.")
-def update_cmd(ontology_id, policy_id, cron, config, enabled) -> None:
+def update_cmd(project_id, policy_id, cron, config, enabled) -> None:
     """Change a policy's schedule and/or enabled state."""
     trigger_config = _parse_config(cron, config)
     if trigger_config is None and enabled is None:
         _fail("nothing to update — pass --cron/--config and/or --enable/--disable.")
     px, _, _ = _connect()
     try:
-        px.update_policy(ontology_id, policy_id,
+        px.update_policy(project_id, policy_id,
                          trigger_config=trigger_config, enabled=enabled)
     except Exception as exc:  # noqa: BLE001
         _fail(str(exc))
@@ -121,45 +121,45 @@ def update_cmd(ontology_id, policy_id, cron, config, enabled) -> None:
 
 
 @policy.command("delete")
-@click.argument("ontology_id")
+@click.argument("project_id")
 @click.argument("policy_id")
 @click.option("--yes", "-y", "assume_yes", is_flag=True, help="Skip the confirmation prompt.")
-def delete_cmd(ontology_id, policy_id, assume_yes) -> None:
+def delete_cmd(project_id, policy_id, assume_yes) -> None:
     """Delete a policy (and unschedule it)."""
     if not assume_yes and not click.confirm(f"Delete policy {policy_id}?", default=False):
         click.echo("Aborted.")
         sys.exit(1)
     px, _, _ = _connect()
     try:
-        px.delete_policy(ontology_id, policy_id)
+        px.delete_policy(project_id, policy_id)
     except Exception as exc:  # noqa: BLE001
         _fail(str(exc))
     click.echo(click.style("Deleted policy", fg="green", bold=True) + f" {policy_id}.")
 
 
 @policy.command("trigger")
-@click.argument("ontology_id")
+@click.argument("project_id")
 @click.argument("policy_id")
-def trigger_cmd(ontology_id, policy_id) -> None:
+def trigger_cmd(project_id, policy_id) -> None:
     """Run a policy's concept immediately."""
     px, _, _ = _connect()
     try:
-        px.trigger_policy(ontology_id, policy_id)
+        px.trigger_policy(project_id, policy_id)
     except Exception as exc:  # noqa: BLE001
         _fail(str(exc))
     click.echo(click.style("Triggered policy", fg="green", bold=True) + f" {policy_id}.")
 
 
 @policy.command("runs")
-@click.argument("ontology_id")
+@click.argument("project_id")
 @click.argument("policy_id")
 @click.option("--limit", default=50, show_default=True, help="Max runs to show.")
 @click.option("--offset", default=0, help="Skip this many runs.")
-def runs_cmd(ontology_id, policy_id, limit, offset) -> None:
+def runs_cmd(project_id, policy_id, limit, offset) -> None:
     """Show a policy's execution history."""
     px, _, _ = _connect()
     try:
-        data = px.get_run_history(ontology_id, policy_id, limit=limit, offset=offset) or {}
+        data = px.get_run_history(project_id, policy_id, limit=limit, offset=offset) or {}
     except Exception as exc:  # noqa: BLE001
         _fail(str(exc))
     runs = data.get("runs") if isinstance(data, dict) else data

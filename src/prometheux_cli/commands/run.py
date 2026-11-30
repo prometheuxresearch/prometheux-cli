@@ -39,8 +39,8 @@ def _ssl_context_from_env() -> Optional[ssl.SSLContext]:
 @click.command()
 @click.argument("concept")
 @click.argument("path", required=False, type=click.Path(exists=True, file_okay=False, path_type=Path))
-@click.option("--ontology", "-o", "ontology_selectors", multiple=True,
-              help="Limit the search to the named ontology(s). Repeatable.")
+@click.option("--project", "-p", "project_selectors", multiple=True,
+              help="Limit the search to the named project(s). Repeatable.")
 @click.option("--param", "params", multiple=True, metavar="KEY=VALUE",
               help="Run parameter (repeatable).")
 @click.option("--persist", is_flag=True, help="Persist (materialize) the concept's outputs.")
@@ -54,7 +54,7 @@ def _ssl_context_from_env() -> Optional[ssl.SSLContext]:
 @click.option("--openlineage-url", "ol_url", default=None,
               help="Also POST each OpenLineage event to this URL (e.g. a Marquez /api/v1/lineage).")
 @click.option("--no-openlineage", is_flag=True, help="Do not emit OpenLineage events.")
-def run(concept, path, ontology_selectors, params, persist, run_mode, ol_file, ol_url, no_openlineage):
+def run(concept, path, project_selectors, params, persist, run_mode, ol_file, ol_url, no_openlineage):
     """Run CONCEPT (an output predicate) and emit OpenLineage lineage events."""
     start = path or Path.cwd()
     root = find_workspace_root(start)
@@ -73,9 +73,9 @@ def run(concept, path, ontology_selectors, params, persist, run_mode, ol_file, o
         sys.exit(1)
 
     workspace = load_workspace(root)
-    ontologies, unknown = select_ontologies(workspace.ontologies, ontology_selectors)
+    ontologies, unknown = select_ontologies(workspace.ontologies, project_selectors)
     if unknown:
-        click.echo(click.style("FAIL", fg="red", bold=True) + f": unknown ontology(s): {', '.join(unknown)}", err=True)
+        click.echo(click.style("FAIL", fg="red", bold=True) + f": unknown project(s): {', '.join(unknown)}", err=True)
         sys.exit(2)
 
     ontology, local_concept = _resolve_concept(ontologies, concept)
@@ -85,7 +85,7 @@ def run(concept, path, ontology_selectors, params, persist, run_mode, ol_file, o
     if ontology.id is None:
         click.echo(
             click.style("FAIL", fg="red", bold=True)
-            + f": ontology '{ontology.name}' has no server id yet — run `px apply` first.",
+            + f": project '{ontology.name}' has no server id yet — run `px apply` first.",
             err=True,
         )
         sys.exit(1)
@@ -125,7 +125,7 @@ def _resolve_concept(ontologies: List[LocalOntology], predicate: str):
     if len(matches) > 1:
         names = ", ".join(sorted({p.name for p, _ in matches}))
         raise click.ClickException(
-            f"concept '{predicate}' exists in multiple ontologies ({names}); use --ontology."
+            f"concept '{predicate}' exists in multiple projects ({names}); use --project."
         )
     return matches[0]
 

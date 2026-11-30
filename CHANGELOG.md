@@ -14,6 +14,28 @@ would break a script.
      version and open a fresh [Unreleased] section above it. The release workflow
      publishes the matching section as the GitHub Release notes. -->
 
+## [1.0.0] - 2026-11-30
+
+The platform now calls ontologies **projects** everywhere a user sees them. `px` follows,
+with no aliases for the old names. Requires `prometheux_chain>=1.0.0` and a platform that
+serves `/api/v1/projects`.
+
+### Changed
+- `px list ontologies` is now `px list projects`.
+- `--ontology` is now `--project` on `px list concepts`, `px list context`,
+  `px context search` and `px context pull`. On `px plan`, `px apply`, `px run` and
+  `px show`, `-o/--ontology` is now `-p/--project`.
+- The `ONTOLOGY_ID` argument of `px policy`, `px snapshot`, `px app` and `px query` is now
+  `PROJECT_ID`, and `px pull` / `px delete` take `PROJECT`. Messages, help and the command
+  reference that `px skill install` gives AI agents say "project".
+
+### Unchanged
+- The workspace layout: `ontologies/<slug>/`, the `ontologies:` list in
+  `prometheux.workspace.yaml`, the `ontology:` block of `prometheux.yaml` and
+  `ontology/schema.yaml`. Existing workspaces pull, plan and apply as before.
+- "Ontology schema" keeps its name: it is the graph of node and edge types, not the
+  project.
+
 ## [0.4.6] - 2026-10-21
 
 ### Fixed

@@ -85,7 +85,7 @@ def _validate_online(root: Path) -> int:
                     definition=c.body,
                     concept_type=c.concept_type,
                     concept_name=c.predicate,
-                    ontology_id=onto.id,
+                    project_id=onto.id,
                 ) or {}
             except Exception as exc:  # noqa: BLE001
                 click.echo(f"  {click.style('error', fg='red')}  {onto.slug}/{c.predicate}: {exc}")

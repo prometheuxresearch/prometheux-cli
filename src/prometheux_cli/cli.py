@@ -48,7 +48,7 @@ def cli() -> None:
     Author a workspace (lineage + context) as files, then plan and apply it.
     `init` and `validate` run fully offline; `login`, `pull`, `plan`, `apply`,
     `run`, `test`, and `status` reach the platform. `status --watch` live-monitors
-    each ontology's run state.
+    each project's run state.
     """
 
 

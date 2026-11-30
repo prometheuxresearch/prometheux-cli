@@ -33,10 +33,10 @@ class _FakePx:
         self.projects = projects
         self.created = []
 
-    def list_ontologies(self):
+    def list_projects(self):
         return self.projects
 
-    def save_ontology(self, _id, name, description=None):
+    def save_project(self, _id, name, description=None):
         self.created.append(name)
         return "NEW_ID"
 
@@ -65,7 +65,7 @@ def test_resolve_creates_when_name_is_ambiguous():
 
 def test_resolve_falls_back_to_create_if_listing_fails():
     class Broken(_FakePx):
-        def list_ontologies(self):
+        def list_projects(self):
             raise RuntimeError("network down")
     px = Broken([])
     assert _resolve_or_create_ontology(px, _proj()) == "NEW_ID"

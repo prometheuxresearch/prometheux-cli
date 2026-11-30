@@ -335,10 +335,10 @@ class _FakePx:
     def __init__(self, export):
         self._export = export
 
-    def list_ontologies(self):
+    def list_projects(self):
         return [{"id": "abc123", "name": "Al Dente Supply Chain"}]
 
-    def export_ontology(self, project):
+    def export_project(self, project):
         return self._export
 
 

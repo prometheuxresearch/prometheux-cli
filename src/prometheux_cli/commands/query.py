@@ -11,18 +11,18 @@ from ..sdk import SdkError, connected_sdk
 
 
 @click.command()
-@click.argument("ontology_id")
+@click.argument("project_id")
 @click.argument("concept_name")
 @click.argument("sql")
 @click.option("--json", "as_json", is_flag=True, help="Emit raw JSON instead of a table.")
-def query(ontology_id: str, concept_name: str, sql: str, as_json: bool) -> None:
-    """Run SQL (a single SELECT/WITH) over CONCEPT_NAME in ONTOLOGY_ID.
+def query(project_id: str, concept_name: str, sql: str, as_json: bool) -> None:
+    """Run SQL (a single SELECT/WITH) over CONCEPT_NAME in PROJECT_ID.
 
     Example: px query 1db22ad122a tx "SELECT country, count(*) FROM tx GROUP BY country"
     """
     try:
         px, _, _ = connected_sdk(require_token=True)
-        data = px.query_concept(ontology_id, concept_name, sql) or {}
+        data = px.query_concept(project_id, concept_name, sql) or {}
     except (SdkError, Exception) as exc:  # noqa: BLE001
         click.echo(click.style("FAIL", fg="red", bold=True) + f": {exc}", err=True)
         sys.exit(1)

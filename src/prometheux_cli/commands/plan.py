@@ -22,14 +22,14 @@ from ..validation import find_workspace_root
 
 @click.command()
 @click.argument("path", required=False, type=click.Path(exists=True, file_okay=False, path_type=Path))
-@click.option("--ontology", "-o", "ontology_selectors", multiple=True,
-              help="Only plan the named ontology(s), by name / directory slug / id. Repeatable.")
-def plan(path: Path, ontology_selectors) -> None:
+@click.option("--project", "-p", "project_selectors", multiple=True,
+              help="Only plan the named project(s), by name / directory slug / id. Repeatable.")
+def plan(path: Path, project_selectors) -> None:
     """Show what `px apply` would change (nothing is written).
 
-    Diffs every ontology in the workspace that has a server id against its live
+    Diffs every project in the workspace that has a server id against its live
     state, classifying each concept create / update / delete and rendering the
-    downstream re-run cascade for definition changes. Use --ontology to target a
+    downstream re-run cascade for definition changes. Use --project to target a
     subset.
     """
     start = path or Path.cwd()
@@ -49,12 +49,12 @@ def plan(path: Path, ontology_selectors) -> None:
         sys.exit(1)
 
     workspace = load_workspace(root)
-    ontologies, unknown = select_ontologies(workspace.ontologies, ontology_selectors)
+    ontologies, unknown = select_ontologies(workspace.ontologies, project_selectors)
     if unknown:
         available = ", ".join(sorted({p.name for p in workspace.ontologies})) or "(none)"
         click.echo(
             click.style("FAIL", fg="red", bold=True)
-            + f": unknown ontology(s): {', '.join(unknown)}. Available: {available}",
+            + f": unknown project(s): {', '.join(unknown)}. Available: {available}",
             err=True,
         )
         sys.exit(2)
@@ -68,11 +68,11 @@ def plan(path: Path, ontology_selectors) -> None:
         server_datasources = fetch_server_datasources(px)
         if ontology.id:
             try:
-                export = px.export_ontology(ontology.id)
+                export = px.export_project(ontology.id)
             except Exception as exc:  # noqa: BLE001
                 click.echo(
                     click.style("FAIL", fg="red", bold=True)
-                    + f": export of ontology {ontology.id} failed: {exc}",
+                    + f": export of project {ontology.id} failed: {exc}",
                     err=True,
                 )
                 sys.exit(1)
@@ -91,7 +91,7 @@ def plan(path: Path, ontology_selectors) -> None:
 
 def _render(result: PlanResult, is_new: bool) -> bool:
     new_note = "  (new ontology — everything is create)" if is_new else ""
-    click.echo(f'\nPlan against ontology "{result.ontology_name}"{new_note}')
+    click.echo(f'\nPlan against project "{result.ontology_name}"{new_note}')
 
     for w in result.warnings:
         click.echo(f"  {click.style('warning', fg='yellow')} {w}")
@@ -128,7 +128,7 @@ def _render(result: PlanResult, is_new: bool) -> bool:
     elif result.ontology_change == "update":
         click.echo("  " + click.style("~ ontology schema", fg="yellow") + "  update in-place")
     if result.description_change == "update":
-        click.echo("  " + click.style("~ ontology description", fg="yellow") + "  update in-place")
+        click.echo("  " + click.style("~ project description", fg="yellow") + "  update in-place")
 
     for a in result.app_changes:
         if a.action == "create":
