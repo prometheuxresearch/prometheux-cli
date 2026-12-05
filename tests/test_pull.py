@@ -10,7 +10,7 @@ from prometheux_cli.cli import cli
 class _FakePx:
     """Only `px pull`'s non-tree calls: listing, and file download for --with-files."""
 
-    def list_ontologies(self):
+    def list_projects(self):
         return [{"id": "abc123", "name": "Al Dente Supply Chain"}]
 
 

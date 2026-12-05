@@ -97,7 +97,7 @@ px login --url https://api.prometheux.ai/jarvispy/<org>/<user> --token <JWT>
 - The default URL is `http://localhost:8000` (local dev; token `devtoken`).
 
 **URL shape:** the base URL is `.../jarvispy/<org>/<user>` with **no** `/api` suffix — the SDK
-appends `/api/v1` itself. Example accounts: `.../prometheux/mozart`, `.../prometheux/staging`.
+appends `/api/v1` itself. Example: `.../jarvispy/acme/alice`.
 
 ---
 
@@ -114,10 +114,10 @@ px plan                              # preview (read-only)
 px apply                             # create/update on the platform
 ```
 
-**Pull an existing ontology → edit → apply:**
+**Pull an existing project → edit → apply:**
 ```bash
-px pull                              # list visible ontologies
-px pull <ontology-id>                # write it to ./ontologies/<slug>
+px pull                              # list visible projects
+px pull <project-id>                # write it to ./ontologies/<slug>
 px validate && px plan               # a fresh pull plans clean (no changes)
 # ...edit files...
 px apply
@@ -145,7 +145,7 @@ px init /tmp/ws --name demo  # into a new dir with an explicit name
 Schema + structural checks against the bundled JSON Schemas — **fully offline**, PASS/FAIL
 exit code. Checks: manifests match their schema, concept bodies have envelopes, no duplicate
 output predicates, datasource refs resolve, context bodies exist, etc. Also **warns** when an
-ontology ships an ontology schema but has no concepts (a concept-less ontology renders empty on the
+project ships an ontology schema but has no concepts (a concept-less project renders empty on the
 platform, which draws it from concept lineage).
 
 | Option | Meaning |
@@ -167,11 +167,11 @@ Authenticate and store URL + token. See [Authenticate](#authenticate).
 | `--token TEXT` | API token; omit to be prompted (hidden input). |
 | `--no-verify` | Skip the live auth check. |
 
-### `px pull [ONTOLOGY]`
-Export a live ontology into `ontologies/<slug>/` (concepts → body + `.meta.yaml`, datasources,
-ontology, apps). With **no** `ONTOLOGY`, lists the ontologies visible to you and exits.
+### `px pull [PROJECT]`
+Export a live project into `ontologies/<slug>/` (concepts → body + `.meta.yaml`, datasources,
+ontology schema, apps). With **no** `PROJECT`, lists the projects visible to you and exits.
 
-The tree is built server-side, so a `px pull` and an ontology exported from the web app give you
+The tree is built server-side, so a `px pull` and a project exported from the web app give you
 the same files — you can pull what a colleague exported from the browser, and vice versa. This
 needs a platform that has the file-tree endpoints; against an older one `px pull` stops and says
 so. Use `px` 0.3.x if you have to talk to a platform that predates them.
@@ -179,18 +179,18 @@ so. Use `px` 0.3.x if you have to talk to a platform that predates them.
 | Option | Meaning |
 |---|---|
 | `--out PATH` | Workspace directory (default: `.`). |
-| `--slug TEXT` | Directory name under `ontologies/` (default: from ontology name). |
-| `--with-files` | Download uploaded **file-datasource content** into `files/` and write portable `file:` specs, so the ontology (with its files) can be re-applied elsewhere. |
+| `--slug TEXT` | Directory name under `ontologies/` (default: from project name). |
+| `--with-files` | Download uploaded **file-datasource content** into `files/` and write portable `file:` specs, so the project (with its files) can be re-applied elsewhere. |
 
 ```bash
-px pull                                  # list ontologies
+px pull                                  # list projects
 px pull 1d22942b9a0                      # write to ./ontologies/<slug>
 px pull 1d22942b9a0 --with-files --out /tmp/copy
 ```
 
-### `px delete ONTOLOGY`
-Permanently delete a whole ontology (a server ontology id or exact name) and everything in it —
-concepts, datasource binds, ontology, apps, notes. The server auto-snapshots first when versioning
+### `px delete PROJECT`
+Permanently delete a whole project (a server project id or exact name) and everything in it —
+concepts, datasource binds, ontology schema, apps, notes. The server auto-snapshots first when versioning
 is available. **Local workspace files are not touched.** Resolves by id first, then by exact name
 (ambiguous names must be deleted by id).
 
@@ -202,8 +202,8 @@ is available. **Local workspace files are not touched.** Resolves by id first, t
 px delete 245ba23a329           # prompts, then hard-deletes
 px delete "Credit Risk" -y      # by name, no prompt
 ```
-> Wraps the SDK's `cleanup_ontologies` — the same guarded choke point used by the UI/agent/MCP; a
-> concrete ontology is always required (there is no "delete everything" mode).
+> Wraps the SDK's `cleanup_projects` — the same guarded choke point used by the UI/agent/MCP; a
+> concrete project is always required (there is no "delete everything" mode).
 
 ### `px plan [PATH]`
 Diff local files against live server state (read-only). Classifies each concept create /
@@ -212,7 +212,7 @@ diffs datasources, ontology schema, and apps.
 
 | Option | Meaning |
 |---|---|
-| `-p, --ontology TEXT` | Only plan the named ontology(s), by name / slug / id. Repeatable. |
+| `-p, --project TEXT` | Only plan the named project(s), by name / slug / id. Repeatable. |
 
 ```bash
 px plan
@@ -221,14 +221,14 @@ px plan -p "Credit Risk" -p fraud-detection
 
 ### `px apply [PATH]`
 Apply the plan: connect datasources, then create/update concepts, ontology schema, and apps.
-Creates the ontology if new; snapshots each ontology first (best-effort).
+Creates the project if new; snapshots each project first (best-effort).
 
 | Option | Meaning |
 |---|---|
-| `-p, --ontology TEXT` | Only apply the named ontology(s). Repeatable. |
+| `-p, --project TEXT` | Only apply the named project(s). Repeatable. |
 | `-y, --yes` | Skip the confirmation prompt. |
 | `--prune` | Also delete concepts present on the server but absent from files. |
-| `--no-snapshot` | Do not snapshot each ontology before applying. |
+| `--no-snapshot` | Do not snapshot each project before applying. |
 | `--with-files` | Re-upload file datasources even when an identical one already exists (refresh content). New files always upload. |
 
 Behavior notes:
@@ -239,11 +239,11 @@ Behavior notes:
   file re-upload.
 - **Best-effort concepts:** a concept whose body references something that can't be resolved
   (a source defect, or a dep not in this apply) is **skipped** with a warning; the rest of the
-  ontology, the ontology schema, and apps still apply, and the run exits non-zero with a skip summary.
+  project, the ontology schema, and apps still apply, and the run exits non-zero with a skip summary.
   A genuine error (parse, conflict) still aborts fast.
-- Cross-account port: a recreated ontology's new id is written back to `prometheux.yaml`, and
+- Cross-account port: a recreated project's new id is written back to `prometheux.yaml`, and
   app `ontology.id` references + `disk/results/<id>` sibling-output paths are retargeted at the
-  new ontology automatically.
+  new project automatically.
 
 ```bash
 px apply -y
@@ -256,7 +256,7 @@ Run a concept (an output predicate) and emit OpenLineage `START`/`COMPLETE`/`FAI
 
 | Option | Meaning |
 |---|---|
-| `-p, --ontology TEXT` | Limit the lookup to the named ontology(s). Repeatable. |
+| `-p, --project TEXT` | Limit the lookup to the named project(s). Repeatable. |
 | `--param KEY=VALUE` | Run parameter (repeatable). |
 | `--persist` | Materialize the concept's outputs. |
 | `--openlineage-file PATH` | Append events here (default `<workspace>/.px/openlineage.jsonl`). |
@@ -345,7 +345,7 @@ px stop nightly-1234
 ### `px status`
 Monitor run status **account-wide** — no workspace needed. One row per ontology: running /
 success / error / cancelled / interrupted / idle, plus the concept executing and its progress.
-The engine is globally serialized, so at most one ontology is ever `running`. Running rows are
+The engine is globally serialized, so at most one project is ever `running`. Running rows are
 highlighted and sorted first.
 
 | Option | Meaning |
@@ -397,12 +397,12 @@ px skill install -t cursor --dir .     # Cursor rule in this repo
 
 ```
 my-workspace/
-  prometheux.workspace.yaml     # lists the shared context vault + ontologies
+  prometheux.workspace.yaml     # lists the shared context vault + projects
   .px/schemas/                  # bundled JSON Schemas ($schema-referenced by files)
   context/                      # workspace-global context (*.context.md + body files)
   ontologies/
     credit-risk/
-      prometheux.yaml           # ontology manifest (id, name + section paths)
+      prometheux.yaml           # project manifest (id, name + section paths)
       concepts/
         customers.vadalog       # concept body (per-kind extension)
         customers.meta.yaml     # envelope: conceptType, outputPredicate, binds, group, …
@@ -416,7 +416,7 @@ my-workspace/
         schema.yaml             # node/edge graph (save_ontology_schema shape)
       apps/
         credit_risk.app.yaml    # AppDefinition v2
-      context/                  # this ontology's project-scoped context
+      context/                  # this project's project-scoped context
       files/                    # local datasource files (e.g. from `pull --with-files`)
 ```
 
@@ -435,7 +435,7 @@ ontologies:
 ```yaml
 schemaVersion: 1
 ontology:
-  id: 1d22942b9a0        # server ontology id; absent on a brand-new ontology (apply fills it)
+  id: 1d22942b9a0        # server project id; absent on a brand-new project (apply fills it)
   name: Credit Risk
 concepts: ./concepts
 datasources:
@@ -444,10 +444,10 @@ ontologySchema: ./ontology/schema.yaml
 apps: ./apps
 context: ./context
 ```
-> `apply` writes the assigned `id` back into this file after creating an ontology — keep it (commit
-> it) so re-apply targets the same ontology. If the id is lost, `apply` reconciles by **name**
-> (adopts a single existing same-name ontology on the account rather than creating a duplicate); a unique
-> ontology name makes that reliable.
+> `apply` writes the assigned `id` back into this file after creating a project — keep it (commit
+> it) so re-apply targets the same project. If the id is lost, `apply` reconciles by **name**
+> (adopts a single existing same-name project on the account rather than creating a duplicate); a unique
+> project name makes that reliable.
 
 ---
 
@@ -554,14 +554,14 @@ Optional prose for the human reader; ignored by import.
 
 ## Recipes
 
-**Duplicate an ontology (same account or another):**
+**Duplicate a project (same account or another):**
 ```bash
 px pull <id> --out /tmp/copy
 # edit /tmp/copy/ontologies/<slug>/prometheux.yaml: remove `id:`, change the name
-px apply /tmp/copy -y        # creates a new ontology; app/results paths retargeted automatically
+px apply /tmp/copy -y        # creates a new project; app/results paths retargeted automatically
 ```
 
-**Port a file-based ontology across accounts (files travel):**
+**Port a file-based project across accounts (files travel):**
 ```bash
 px login --url <SOURCE> --token <A>
 px pull <id> --with-files --out /tmp/port     # downloads files, writes portable file: specs
@@ -587,8 +587,8 @@ JARVISPY_URL=... PMTX_TOKEN=... PG_PASSWORD=... px apply -y
 
 ## State, idempotency & exit codes
 
-- **Ontology id** is written into `ontologies/<slug>/prometheux.yaml` on create — commit it so
-  re-apply targets the same ontology.
+- **Project id** is written into `ontologies/<slug>/prometheux.yaml` on create — commit it so
+  re-apply targets the same project.
 - **Context state** (`.px/context-state.json`, keyed by `(manifest, path)`) drives idempotent
   `context apply`. Commit it when you can; if it's lost, `context apply` reconciles against the
   server's existing notes (by content) so notes aren't duplicated.
@@ -602,9 +602,9 @@ JARVISPY_URL=... PMTX_TOKEN=... PG_PASSWORD=... px apply -y
 
 ## Gotchas
 
-- **Keep the `id` in `prometheux.yaml`** — it targets the same ontology on re-apply. If it's lost,
-  `apply` adopts an existing same-name ontology (reconcile-by-name) instead of duplicating, so a
-  unique ontology name makes recovery reliable.
+- **Keep the `id` in `prometheux.yaml`** — it targets the same project on re-apply. If it's lost,
+  `apply` adopts an existing same-name project (reconcile-by-name) instead of duplicating, so a
+  unique project name makes recovery reliable.
 - **One table per datasource file** for DB connections (a connect returns the whole group).
 - **S3 host** must be the full `bucket/sub-dir` path (see [Datasources](#datasources)).
 - **Login URL** has no `/api` suffix (the SDK adds `/api/v1`).

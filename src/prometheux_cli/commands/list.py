@@ -18,46 +18,46 @@ from ..sdk import SdkError, connected_sdk
 
 @click.group()
 def list_() -> None:
-    """List platform resources (ontologies, apps, datasources, context)."""
+    """List platform resources (projects, apps, datasources, context)."""
 
 
-@list_.command("ontologies")
-def list_ontologies() -> None:
-    """List ontologies. The ID is what `px pull` / `px delete` take."""
+@list_.command("projects")
+def list_projects() -> None:
+    """List projects. The ID is what `px pull` / `px delete` take."""
     px, url, _ = _connect()
-    rows = _call(lambda: px.list_ontologies() or [])
+    rows = _call(lambda: px.list_projects() or [])
     _print_table(
-        f"Ontologies at {url}",
+        f"Projects at {url}",
         ["ID", "NAME", "AUTHOR"],
         [[o.get("id"), o.get("name"), o.get("author")] for o in rows],
-        empty="No ontologies.",
+        empty="No projects.",
         hint="Pull one with: px pull <id>",
     )
 
 
 @list_.command("concepts")
-@click.option("--ontology", "ontology_id", required=True, help="Ontology id whose concepts to list.")
-def list_concepts(ontology_id: str) -> None:
-    """List an ontology's concepts. The PREDICATE is what `px run` / `px show` take."""
+@click.option("--project", "project_id", required=True, help="Project id whose concepts to list.")
+def list_concepts(project_id: str) -> None:
+    """List a project's concepts. The PREDICATE is what `px run` / `px show` take."""
     px, url, _ = _connect()
-    rows = _call(lambda: px.list_concepts(ontology_id) or [])
+    rows = _call(lambda: px.list_concepts(project_id) or [])
     _print_table(
-        f"Concepts in {ontology_id} at {url}",
+        f"Concepts in {project_id} at {url}",
         ["PREDICATE", "TYPE", "GROUP", "POPULATED"],
         [[c.get("predicate_name") or c.get("id"), c.get("concept_type"),
           c.get("group"), "yes" if c.get("is_populated") else "no"] for c in rows],
-        empty=f"No concepts in ontology {ontology_id}.",
+        empty=f"No concepts in project {project_id}.",
     )
 
 
 @list_.command("apps")
 def list_apps() -> None:
-    """List apps across all your ontologies. The ID is the app identifier."""
+    """List apps across all your projects. The ID is the app identifier."""
     px, url, _ = _connect()
     rows = _call(lambda: px.list_all_apps() or [])
     _print_table(
         f"Apps at {url}",
-        ["ID", "NAME", "ONTOLOGY", "STATUS"],
+        ["ID", "NAME", "PROJECT", "STATUS"],
         [[a.get("id"), a.get("name"), a.get("project_name") or a.get("project_id"),
           a.get("status")] for a in rows],
         empty="No apps.",
@@ -80,16 +80,16 @@ def list_datasources() -> None:
 
 @list_.command("context")
 @click.option("--scope", default="global", type=click.Choice(["global", "project"]),
-              help="Context scope. `project` = scoped to one ontology (requires --ontology).")
-@click.option("--ontology", "ontology_id", default=None,
-              help="Ontology id — required when --scope project.")
-def list_context(scope: str, ontology_id: str) -> None:
+              help="Context scope. `project` = scoped to one project (requires --project).")
+@click.option("--project", "project_id", default=None,
+              help="Project id — required when --scope project.")
+def list_context(scope: str, project_id: str) -> None:
     """List context notes. The ID is what `px context` state / edges reference."""
-    if scope == "project" and not ontology_id:
-        _fail("--scope project requires --ontology <id>.")
+    if scope == "project" and not project_id:
+        _fail("--scope project requires --project <id>.")
     px, url, _ = _connect()
-    rows = _call(lambda: px.list_context_notes(scope, ontology_id) or [])
-    loc = f"{scope}:{ontology_id}" if ontology_id else scope
+    rows = _call(lambda: px.list_context_notes(scope, project_id) or [])
+    loc = f"{scope}:{project_id}" if project_id else scope
     _print_table(
         f"Context notes at {url} (scope: {loc})",
         ["ID", "KIND", "SCOPE", "TEXT"],

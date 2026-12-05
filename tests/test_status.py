@@ -8,7 +8,7 @@ class _FakePx:
     def __init__(self, statuses):
         self._statuses = statuses
 
-    def list_ontologies(self):
+    def list_projects(self):
         return [{"id": "p1", "name": "Alpha"}, {"id": "p2", "name": "Beta"}]
 
     def get_execution_statuses(self):

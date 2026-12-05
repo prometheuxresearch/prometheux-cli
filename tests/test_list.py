@@ -5,8 +5,8 @@ from prometheux_cli.cli import cli
 
 
 class _FakePx:
-    def list_ontologies(self):
-        return [{"id": "abc123", "name": "Al Dente", "author": "mozart"}]
+    def list_projects(self):
+        return [{"id": "abc123", "name": "Al Dente", "author": "alice"}]
 
     def list_all_apps(self):
         return [{"id": "app-1", "name": "Risk", "project_name": "Al Dente", "status": "draft"}]
@@ -27,7 +27,7 @@ def _wire(monkeypatch):
 
 def test_list_ontologies(monkeypatch):
     _wire(monkeypatch)
-    result = CliRunner().invoke(cli, ["list", "ontologies"])
+    result = CliRunner().invoke(cli, ["list", "projects"])
     assert result.exit_code == 0, result.output
     assert "abc123" in result.output and "Al Dente" in result.output
     assert "1 result(s)." in result.output
@@ -59,16 +59,16 @@ def test_list_context_project_requires_id(monkeypatch):
     _wire(monkeypatch)
     result = CliRunner().invoke(cli, ["list", "context", "--scope", "project"])
     assert result.exit_code == 1
-    assert "requires --ontology" in result.output
+    assert "requires --project" in result.output
 
 
 def test_list_empty(monkeypatch):
     class _Empty(_FakePx):
-        def list_ontologies(self):
+        def list_projects(self):
             return []
 
     monkeypatch.setattr(cli_module.list_cmd, "connected_sdk",
                         lambda **k: (_Empty(), "http://x", "tok"))
-    result = CliRunner().invoke(cli, ["list", "ontologies"])
+    result = CliRunner().invoke(cli, ["list", "projects"])
     assert result.exit_code == 0, result.output
-    assert "No ontologies." in result.output
+    assert "No projects." in result.output

@@ -1,4 +1,4 @@
-"""`px status` — show each ontology's current/latest run status (optionally live)."""
+"""`px status` — show each project's current/latest run status (optionally live)."""
 
 from __future__ import annotations
 
@@ -22,11 +22,11 @@ _FG = {"running": "yellow", "success": "green", "error": "red",
 @click.option("--interval", "-i", default=3.0, show_default=True,
               help="Seconds between refreshes with --watch.")
 def status(watch: bool, interval: float) -> None:
-    """Show each ontology's current/latest run status.
+    """Show each project's current/latest run status.
 
-    One row per ontology: running / success / error / cancelled / interrupted /
+    One row per project: running / success / error / cancelled / interrupted /
     idle, plus the concept currently executing and its progress. The engine is
-    globally serialized, so at most one ontology is ever ``running``. With
+    globally serialized, so at most one project is ever ``running``. With
     --watch the table refreshes in place and announces when a run starts.
     """
     try:
@@ -49,9 +49,9 @@ def status(watch: bool, interval: float) -> None:
 
 
 def _fetch(px):
-    """Join the ontology list with the latest run per ontology into rows."""
+    """Join the project list with the latest run per project into rows."""
     try:
-        onts = px.list_ontologies() or []
+        onts = px.list_projects() or []
     except Exception as exc:  # noqa: BLE001
         click.echo(click.style("FAIL", fg="red", bold=True) + f": {exc}", err=True)
         sys.exit(1)
@@ -81,9 +81,9 @@ def _fetch(px):
 def _render(rows, prev_status, url) -> dict:
     n_run = sum(1 for r in rows if r["status"] == "running")
     n_err = sum(1 for r in rows if r["status"] == "error")
-    click.echo(f"Ontology status — {url}")
+    click.echo(f"Project status — {url}")
     click.echo(
-        f"{time.strftime('%H:%M:%S')}   {len(rows)} ontolog{'y' if len(rows) == 1 else 'ies'}"
+        f"{time.strftime('%H:%M:%S')}   {len(rows)} project{'' if len(rows) == 1 else 's'}"
         f"   {n_run} running   {n_err} error\n"
     )
     for r in rows:  # announce idle/other -> running transitions
@@ -91,7 +91,7 @@ def _render(rows, prev_status, url) -> dict:
             click.echo(click.style(f"▶ {r['name']} started running", fg="yellow", bold=True) + "\n")
 
     name_w = min(40, max(20, *(len(r["name"]) for r in rows))) if rows else 20
-    click.echo(f"  {'STATUS':<12} {'ONTOLOGY':<{name_w}} {'CONCEPT':<26} PROGRESS")
+    click.echo(f"  {'STATUS':<12} {'PROJECT':<{name_w}} {'CONCEPT':<26} PROGRESS")
     click.echo(f"  {'-'*12} {'-'*name_w} {'-'*26} {'-'*8}")
     for r in rows:
         label = f"{_SYM.get(r['status'], '?')} {r['status']}"

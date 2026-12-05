@@ -1,6 +1,6 @@
-"""`px pull` — export a live ontology and write it as a workspace file tree.
+"""`px pull` — export a live project and write it as a workspace file tree.
 
-The tree is built by the server (``POST /ontologies/export-tree``); the CLI only
+The tree is built by the server (``POST /projects/export-tree``); the CLI only
 writes the files down. That is the whole point of the endpoint: a pull and a
 browser download of the same ontology are the same bytes, because one engine
 produced both. It also means `px pull` needs a server that has the route, which
@@ -52,16 +52,16 @@ class _PulledTree:
 
 
 @click.command()
-@click.argument("ontology", required=False)
+@click.argument("project", required=False)
 @click.option("--out", "out", default=".", type=click.Path(path_type=Path), help="Workspace directory.")
-@click.option("--slug", default=None, help="Directory name under ontologies/ (default: from ontology name).")
+@click.option("--slug", default=None, help="Directory name under ontologies/ (default: from project name).")
 @click.option("--with-files", "with_files", is_flag=True,
               help="Download uploaded file-datasource content into files/ and write file: "
-                   "specs, so the ontology (with its files) can be re-applied elsewhere.")
-def pull(ontology: str, out: Path, slug: str, with_files: bool) -> None:
-    """Pull ONTOLOGY (a server ontology id) into ./ontologies/<slug>.
+                   "specs, so the project (with its files) can be re-applied elsewhere.")
+def pull(project: str, out: Path, slug: str, with_files: bool) -> None:
+    """Pull PROJECT (a server project id) into ./ontologies/<slug>.
 
-    With no ONTOLOGY, lists the ontologies visible to you and exits.
+    With no PROJECT, lists the projects visible to you and exits.
     """
     try:
         px, url, _ = connected_sdk(require_token=True)
@@ -69,12 +69,12 @@ def pull(ontology: str, out: Path, slug: str, with_files: bool) -> None:
         click.echo(click.style("FAIL", fg="red", bold=True) + f": {exc}", err=True)
         sys.exit(1)
 
-    if not ontology:
+    if not project:
         _list_ontologies(px, url)
         return
 
     try:
-        tree = _server_tree(px, ontology, slug, url)
+        tree = _server_tree(px, project, slug, url)
     except Exception as exc:  # noqa: BLE001 - surface SDK/HTTP errors cleanly
         click.echo(
             click.style("FAIL", fg="red", bold=True) + f": export failed: {exc}", err=True
@@ -93,11 +93,11 @@ def pull(ontology: str, out: Path, slug: str, with_files: bool) -> None:
     _ensure_workspace(dest, tree.slug)
     _ensure_schemas(dest)
 
-    # Pull this ontology's project-scoped context notes into its own directory,
+    # Pull this project's project-scoped context notes into its own directory,
     # seeding the context-state so a following `px context apply` is a no-op.
     from .context import write_pulled_context_group
     note_count = write_pulled_context_group(
-        px, scope="project", scope_id=ontology, root=dest,
+        px, scope="project", scope_id=project, root=dest,
         out_dir=dest / "ontologies" / tree.slug / "context")
 
     for w in tree.warnings:
@@ -107,7 +107,7 @@ def pull(ontology: str, out: Path, slug: str, with_files: bool) -> None:
     ctx_note = f" + {note_count} context note(s)" if note_count else ""
     click.echo(
         click.style("Pulled", fg="green", bold=True)
-        + f" '{tree.name}' ({ontology}) to {dest / 'ontologies' / tree.slug}"
+        + f" '{tree.name}' ({project}) to {dest / 'ontologies' / tree.slug}"
         + f" — {tree.file_count} file(s){app_note}{dl_note}{ctx_note}."
     )
     click.echo("Next: `px validate`")
@@ -145,7 +145,7 @@ def _server_tree(px, ontology: str, slug: str, url: str) -> _PulledTree:
 
 
 def _fetch_tree(px, ontology: str, slug: str) -> dict:
-    """``POST /ontologies/export-tree`` through the SDK."""
+    """``POST /projects/export-tree`` through the SDK."""
     return px.export_tree(ontology, slug=slug)
 
 
@@ -215,14 +215,14 @@ def _download_datasource_files(px, dest: Path, slug: str) -> int:
 
 def _list_ontologies(px, url: str) -> None:
     try:
-        ontologies = px.list_ontologies()
+        ontologies = px.list_projects()
     except Exception as exc:  # noqa: BLE001
         click.echo(click.style("FAIL", fg="red", bold=True) + f": {exc}", err=True)
         sys.exit(1)
     if not ontologies:
-        click.echo(f"No ontologies visible at {url}.")
+        click.echo(f"No projects visible at {url}.")
         return
-    click.echo(f"Ontologies at {url}:\n")
+    click.echo(f"Projects at {url}:\n")
     for p in ontologies:
         click.echo(f"  {p.get('id'):<16} {p.get('name', '')}")
     click.echo("\nPull one with: px pull <id>")

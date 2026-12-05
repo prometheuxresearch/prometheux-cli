@@ -51,24 +51,24 @@ from .plan import _render
 
 @click.command()
 @click.argument("path", required=False, type=click.Path(exists=True, file_okay=False, path_type=Path))
-@click.option("--ontology", "-o", "ontology_selectors", multiple=True,
-              help="Only apply the named ontology(s), by name / directory slug / id. Repeatable.")
+@click.option("--project", "-p", "project_selectors", multiple=True,
+              help="Only apply the named project(s), by name / directory slug / id. Repeatable.")
 @click.option("--yes", "-y", "assume_yes", is_flag=True, help="Skip the confirmation prompt.")
 @click.option("--prune", is_flag=True, help="Also delete concepts present on the server but not in files.")
-@click.option("--no-snapshot", is_flag=True, help="Do not snapshot each ontology before applying.")
+@click.option("--no-snapshot", is_flag=True, help="Do not snapshot each project before applying.")
 @click.option("--with-files", "with_files", is_flag=True,
               help="Re-upload file datasources even when an identical one already exists "
                    "on the account (refresh content). New files always upload.")
 @click.option("--no-context", "no_context", is_flag=True,
-              help="Do not apply the project-scoped context layer of the applied ontologies "
+              help="Do not apply the project-scoped context layer of the applied projects "
                    "(apply it separately with `px context apply`).")
-def apply(path: Path, ontology_selectors, assume_yes: bool, prune: bool, no_snapshot: bool,
+def apply(path: Path, project_selectors, assume_yes: bool, prune: bool, no_snapshot: bool,
           with_files: bool, no_context: bool) -> None:
     """Apply the workspace to the platform.
 
     Shows the same diff as `px plan`, then (after confirmation) creates/updates
-    concepts. Deletions happen only with --prune. Each changed ontology is
-    snapshotted first so an apply is recoverable. Use --ontology to target a
+    concepts. Deletions happen only with --prune. Each changed project is
+    snapshotted first so an apply is recoverable. Use --project to target a
     subset instead of the whole workspace. A file datasource that already exists
     on the account is reused (not re-uploaded) unless --with-files is given.
     """
@@ -89,12 +89,12 @@ def apply(path: Path, ontology_selectors, assume_yes: bool, prune: bool, no_snap
         sys.exit(1)
 
     workspace = load_workspace(root)
-    ontologies, unknown = select_ontologies(workspace.ontologies, ontology_selectors)
+    ontologies, unknown = select_ontologies(workspace.ontologies, project_selectors)
     if unknown:
         available = ", ".join(sorted({p.name for p in workspace.ontologies})) or "(none)"
         click.echo(
             click.style("FAIL", fg="red", bold=True)
-            + f": unknown ontology(s): {', '.join(unknown)}. Available: {available}",
+            + f": unknown project(s): {', '.join(unknown)}. Available: {available}",
             err=True,
         )
         sys.exit(2)
@@ -106,7 +106,7 @@ def apply(path: Path, ontology_selectors, assume_yes: bool, prune: bool, no_snap
         original_id = ontology.id  # the manifest id before any recreate (may be from another account)
         if ontology.id and _ontology_missing(export):
             click.echo(
-                f"  {click.style('warning', fg='yellow')} ontology id {ontology.id} not found on "
+                f"  {click.style('warning', fg='yellow')} project id {ontology.id} not found on "
                 f"server — recreating '{ontology.name}'."
             )
             ontology.id = None
@@ -194,11 +194,11 @@ def _export(px, ontology: LocalOntology):
     if not ontology.id:
         return None
     try:
-        return px.export_ontology(ontology.id)
+        return px.export_project(ontology.id)
     except Exception as exc:  # noqa: BLE001
         click.echo(
             click.style("FAIL", fg="red", bold=True)
-            + f": export of ontology {ontology.id} failed: {exc}",
+            + f": export of project {ontology.id} failed: {exc}",
             err=True,
         )
         sys.exit(1)
@@ -256,7 +256,7 @@ def _apply_ontology(px, ontology: LocalOntology, result: PlanResult, *, prune: b
                 if is_generative(concept):
                     _save_generative_concept(px, ontology, concept, kwargs, resolve_notes)
                 else:
-                    px.save_concept(ontology_id=ontology.id, **kwargs)
+                    px.save_concept(project_id=ontology.id, **kwargs)
                 verb = "updated" if concept.predicate in updates else "created"
                 click.echo(f"  {verb} concept {concept.predicate}")
                 applied += 1
@@ -446,7 +446,7 @@ def _save_generative_concept(px, ontology: LocalOntology, concept, kwargs: dict,
     save_kwargs = dict(kwargs)
     if config is not None:
         save_kwargs["concept_config"] = config
-    px.save_concept(ontology_id=ontology.id, **save_kwargs)
+    px.save_concept(project_id=ontology.id, **save_kwargs)
 
 
 def _apply_datasources(px, ontology: LocalOntology, result: PlanResult):
@@ -555,7 +555,7 @@ def _upload_and_kwargs(px, ontology: LocalOntology, name: str, spec: dict):
 
 
 def _resolve_or_create_ontology(px, ontology: LocalOntology) -> str:
-    """Adopt an existing same-name ontology on the account, else create a new one.
+    """Adopt an existing same-name project on the account, else create a new one.
 
     Reconcile-on-create: if a previous apply created the ontology on the server
     but its id was never persisted back to the manifest (process killed in the
@@ -565,14 +565,14 @@ def _resolve_or_create_ontology(px, ontology: LocalOntology) -> str:
     create when there is no existing match.
     """
     try:
-        existing = [p for p in (px.list_ontologies() or [])
+        existing = [p for p in (px.list_projects() or [])
                     if p.get("name") == ontology.name]
     except Exception:  # noqa: BLE001 - listing is best-effort; fall back to create
         existing = []
 
     if len(existing) == 1:
         pid = str(existing[0].get("id"))
-        click.echo(f"  adopted existing ontology {pid} (same name on the account — no duplicate created)")
+        click.echo(f"  adopted existing project {pid} (same name on the account — no duplicate created)")
         wanted = ontology.description
         if wanted is not None and wanted[:ONTOLOGY_DESCRIPTION_MAX] != (existing[0].get("description") or ""):
             ontology.id = pid
@@ -580,11 +580,11 @@ def _resolve_or_create_ontology(px, ontology: LocalOntology) -> str:
         return pid
     if len(existing) > 1:
         click.echo(
-            f"  {click.style('warning', fg='yellow')} {len(existing)} ontologies already named "
+            f"  {click.style('warning', fg='yellow')} {len(existing)} projects already named "
             f"'{ontology.name}'; creating a new one (can't disambiguate — set ontology.id to target one)"
         )
     try:
-        pid = px.save_ontology(None, ontology.name, description=ontology.description)
+        pid = px.save_project(None, ontology.name, description=ontology.description)
         if not pid:
             # Defensive: a create must return an id. If it doesn't (e.g. the save
             # response shape changes), aborting here prevents the far worse failure
@@ -592,33 +592,33 @@ def _resolve_or_create_ontology(px, ontology: LocalOntology) -> str:
             # leaving an un-exportable half-created ontology behind.
             click.echo(
                 click.style("FAIL", fg="red", bold=True)
-                + f": created ontology '{ontology.name}' but the server returned no id; "
+                + f": created project '{ontology.name}' but the server returned no id; "
                 "aborting before concepts are written. Re-run apply to adopt it by name.",
                 err=True,
             )
             sys.exit(1)
-        click.echo(f"  created ontology {pid}")
+        click.echo(f"  created project {pid}")
         return pid
     except Exception as exc:  # noqa: BLE001
         click.echo(
             click.style("FAIL", fg="red", bold=True)
-            + f": could not create ontology '{ontology.name}': {exc}",
+            + f": could not create project '{ontology.name}': {exc}",
             err=True,
         )
         sys.exit(1)
 
 
 def _apply_description(px, ontology: LocalOntology, result: Optional[PlanResult]) -> None:
-    """Set the manifest's description on an existing ontology.
+    """Set the manifest's description on an existing project.
 
     The server's save writes the whole row, so the live name goes with it: the
     manifest's name is how the ontology was matched, not a rename.
     """
     live_name = result.server_ontology_name if result else None
     try:
-        px.save_ontology(ontology.id, live_name or ontology.name,
+        px.save_project(ontology.id, live_name or ontology.name,
                          description=ontology.description or "")
-        click.echo("  updated ontology description")
+        click.echo("  updated project description")
     except Exception as exc:  # noqa: BLE001 - metadata must not block the concepts
         click.echo(f"  {click.style('warning', fg='yellow')} description update failed: {exc}")
 
@@ -637,6 +637,6 @@ def _persist_ontology_id(ontology: LocalOntology) -> None:
         # The id is safe on the server and reconcile-on-create recovers it on the
         # next run; warn loudly so the user can persist it manually if they want.
         click.echo(
-            f"  {click.style('warning', fg='yellow')} could not write ontology id back to "
-            f"{path}: {exc}. Re-running apply will adopt the existing ontology (no duplicate)."
+            f"  {click.style('warning', fg='yellow')} could not write project id back to "
+            f"{path}: {exc}. Re-running apply will adopt the existing project (no duplicate)."
         )

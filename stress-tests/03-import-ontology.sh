@@ -2,7 +2,7 @@
 #
 # Scenario 3 — import a graph from an external source, the USABLE way.
 #
-# Key lesson (verified on staging 2026-08-07): a Prometheux ontology is
+# Key lesson (verified 2026-08-07): a Prometheux ontology is
 # concept-centric — the platform renders it from concept LINEAGE, so a project
 # with an ontology_schema but zero concepts shows up EMPTY and is useless. So
 # the real "import a graph from another tool" path is NOT "write a type-graph

@@ -12,7 +12,7 @@ class _FakePx:
         self.calls = []
 
     # concepts / context
-    def list_concepts(self, ontology_id):
+    def list_concepts(self, project_id):
         return [{"predicate_name": "customer", "concept_type": "logic",
                  "group": "g", "is_populated": True}]
 
@@ -20,39 +20,39 @@ class _FakePx:
         return [{"id": "n1", "kind": "fact", "text": "hello world"}]
 
     # snapshots
-    def list_snapshots(self, ontology_id):
+    def list_snapshots(self, project_id):
         return [{"id": "snap1", "created_at": "2026-01-01T00:00:00", "description": "d"}]
 
-    def create_snapshot(self, ontology_id, description=None):
-        self.calls.append(("create_snapshot", ontology_id)); return {"id": "snapNEW"}
+    def create_snapshot(self, project_id, description=None):
+        self.calls.append(("create_snapshot", project_id)); return {"id": "snapNEW"}
 
-    def restore_snapshot(self, snapshot_id, ontology_id, create_safety_snapshot=True):
+    def restore_snapshot(self, snapshot_id, project_id, create_safety_snapshot=True):
         self.calls.append(("restore", snapshot_id, create_safety_snapshot))
 
-    def delete_snapshot(self, snapshot_id, ontology_id):
+    def delete_snapshot(self, snapshot_id, project_id):
         self.calls.append(("delete_snapshot", snapshot_id))
 
     # policies
-    def list_policies(self, ontology_id, concept_name=None):
+    def list_policies(self, project_id, concept_name=None):
         return [{"id": "p1", "enabled": True, "trigger_type": "cron", "concept_name": "customer"}]
 
-    def create_policy(self, ontology_id, concept_name, trigger_type="cron",
+    def create_policy(self, project_id, concept_name, trigger_type="cron",
                       trigger_config=None, enabled=True):
         self.calls.append(("create_policy", concept_name, trigger_type, trigger_config, enabled))
         return {"id": "pNEW"}
 
-    def trigger_policy(self, ontology_id, policy_id):
+    def trigger_policy(self, project_id, policy_id):
         self.calls.append(("trigger", policy_id))
 
-    def get_run_history(self, ontology_id, policy_id, limit=50, offset=0):
+    def get_run_history(self, project_id, policy_id, limit=50, offset=0):
         return {"runs": [{"created_at": "2026-01-01T00:00:00", "status": "success"}], "count": 1}
 
     # templates
     def list_templates(self):
         return [{"id": "t1", "name": "Al Dente"}]
 
-    def import_template(self, template_id, new_ontology_name=None, ontology_compute=None):
-        self.calls.append(("import", template_id, new_ontology_name)); return {"id": "ontNEW"}
+    def import_template(self, template_id, new_project_name=None, ontology_compute=None):
+        self.calls.append(("import", template_id, new_project_name)); return {"id": "ontNEW"}
 
     # datasources
     def preview_datasource(self, bind_annotation, limit=10, **kw):
@@ -65,10 +65,10 @@ class _FakePx:
     def cleanup_sources(self, source_ids=None):
         self.calls.append(("cleanup_sources", source_ids))
 
-    def query_concept(self, ontology_id, concept_name, sql, compute=None):
+    def query_concept(self, project_id, concept_name, sql, compute=None):
         return {"results": {"columnNames": ["n"], "facts": [[5]]}, "row_count": 1}
 
-    def search_similar_concepts(self, query, top_k=0, exclude_ontology_id=None):
+    def search_similar_concepts(self, query, top_k=0, exclude_project_id=None):
         return {"matches": [{"concept_name": "company", "ontology_name": "O", "similarity": 0.4}]}
 
     def get_company_info(self, query):
@@ -80,19 +80,19 @@ class _FakePx:
     def get_skill(self, skill_id):
         return {"id": skill_id, "name": "Author a concept", "body": "steps"}
 
-    def publish_app(self, ontology_id, app_id):
-        self.calls.append(("publish", ontology_id, app_id))
+    def publish_app(self, project_id, app_id):
+        self.calls.append(("publish", project_id, app_id))
 
-    def unpublish_app(self, ontology_id, app_id):
-        self.calls.append(("unpublish", ontology_id, app_id))
+    def unpublish_app(self, project_id, app_id):
+        self.calls.append(("unpublish", project_id, app_id))
 
     def use_machine(self, machine_id, machine_name=None):
         self.calls.append(("use_machine", machine_id, machine_name))
         return {"data": {"user_machine": {"id": "um1"}}}
 
     def validate_concept(self, definition=None, concept_type=None, concept_name=None,
-                         ontology_id=None):
-        self.calls.append(("validate_concept", concept_name, concept_type, ontology_id))
+                         project_id=None):
+        self.calls.append(("validate_concept", concept_name, concept_type, project_id))
         return {"valid": True}
 
     def delete_user_machine(self, user_machine_id):
@@ -115,7 +115,7 @@ R = CliRunner()
 
 def test_list_concepts(monkeypatch):
     _wire_sdk(monkeypatch, cli_module.list_cmd)
-    out = R.invoke(cli, ["list", "concepts", "--ontology", "abc"])
+    out = R.invoke(cli, ["list", "concepts", "--project", "abc"])
     assert out.exit_code == 0, out.output
     assert "customer" in out.output and "logic" in out.output
 

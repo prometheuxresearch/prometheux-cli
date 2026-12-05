@@ -11,13 +11,13 @@ from prometheux_cli.commands import delete as delete_cmd
 class _FakePx:
     def __init__(self, projects):
         self._projects = projects
-        self.deleted = []  # ontology_id
+        self.deleted = []  # project_id
 
-    def list_ontologies(self):
+    def list_projects(self):
         return self._projects
 
-    def cleanup_ontologies(self, ontology_id=None):
-        self.deleted.append(ontology_id)
+    def cleanup_projects(self, project_id=None):
+        self.deleted.append(project_id)
         return {"status": "success"}
 
 
@@ -61,7 +61,7 @@ def test_delete_unknown_project_fails(monkeypatch):
     result = CliRunner().invoke(cli, ["delete", "nope", "--yes"])
     assert result.exit_code == 1
     assert fake.deleted == []
-    assert "no ontology matches" in result.output
+    assert "no project matches" in result.output
 
 
 def test_delete_ambiguous_name_fails(monkeypatch):

@@ -32,26 +32,26 @@ def _fail(msg: str) -> None:
 
 
 @app.command("publish")
-@click.argument("ontology_id")
+@click.argument("project_id")
 @click.argument("app_id")
-def publish_cmd(ontology_id: str, app_id: str) -> None:
+def publish_cmd(project_id: str, app_id: str) -> None:
     """Publish a frozen, shareable snapshot of APP_ID's current draft."""
     px, _, _ = _connect()
     try:
-        px.publish_app(ontology_id, app_id)
+        px.publish_app(project_id, app_id)
     except Exception as exc:  # noqa: BLE001
         _fail(str(exc))
     click.echo(click.style("Published", fg="green", bold=True) + f" app {app_id}.")
 
 
 @app.command("unpublish")
-@click.argument("ontology_id")
+@click.argument("project_id")
 @click.argument("app_id")
-def unpublish_cmd(ontology_id: str, app_id: str) -> None:
+def unpublish_cmd(project_id: str, app_id: str) -> None:
     """Remove APP_ID's published snapshot (back to draft-only)."""
     px, _, _ = _connect()
     try:
-        px.unpublish_app(ontology_id, app_id)
+        px.unpublish_app(project_id, app_id)
     except Exception as exc:  # noqa: BLE001
         _fail(str(exc))
     click.echo(click.style("Unpublished", fg="green", bold=True) + f" app {app_id}.")

@@ -96,8 +96,8 @@ class _FakePx:
         self.valid = valid
 
     def validate_concept(self, definition=None, concept_type=None, concept_name=None,
-                         ontology_id=None):
-        self.calls.append((concept_name, concept_type, ontology_id))
+                         project_id=None):
+        self.calls.append((concept_name, concept_type, project_id))
         return {"valid": self.valid, "error": None if self.valid else "bad rules"}
 
 

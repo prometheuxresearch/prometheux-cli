@@ -15,7 +15,7 @@ in CI later.
 - A reachable account and its JWT:
 
 ```bash
-export JARVISPY_URL="https://api.prometheux.ai/jarvispy/prometheux/staging"
+export JARVISPY_URL="https://api.prometheux.ai/jarvispy/<org>/<user>"
 export PMTX_TOKEN="<your JWT>"
 ```
 

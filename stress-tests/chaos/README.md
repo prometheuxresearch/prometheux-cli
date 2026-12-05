@@ -17,7 +17,7 @@ flake. Findings are logged in `../../../engineering-docs/notes/px-cli-stress-tes
 ./01-offline-fuzzer.sh                 # optional: ./01-offline-fuzzer.sh <timeout_secs>
 
 # Account harnesses (they create + delete their own throwaway ontologies):
-export JARVISPY_URL="https://api.prometheux.ai/jarvispy/prometheux/staging"
+export JARVISPY_URL="https://api.prometheux.ai/jarvispy/<org>/<user>"
 export PMTX_TOKEN="<your JWT>"
 ./02-kill-mid-apply.sh                 # optional: ./02-kill-mid-apply.sh <attempts>
 ./03-state-corruption.sh

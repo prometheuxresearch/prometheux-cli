@@ -236,10 +236,10 @@ class _FakePx:
         self.context_created.append((scope, scope_id, text))
         return {"id": nid}
 
-    def list_ontologies(self):
+    def list_projects(self):
         return [{"id": "abc123", "name": "Al Dente Supply Chain"}]
 
-    def export_ontology(self, project):
+    def export_project(self, project):
         return self._export
 
     def save_concept(self, **kwargs):
@@ -504,7 +504,7 @@ def test_apply_rewrites_app_project_id_on_recreate(tmp_path: Path, monkeypatch):
     fake = _FakePx({"ontology_id": "STALE", "tables": {}})  # _ontology_missing -> True
     saved_defs = []
     fake.save_app = lambda ontology_id, app: (saved_defs.append(app), {"id": "app-x"})[1]
-    fake.save_ontology = lambda oid, name, description=None: "NEWID"
+    fake.save_project = lambda oid, name, description=None: "NEWID"
     monkeypatch.setattr(cli_module.apply_cmd, "connected_sdk", lambda **k: (fake, "http://x", "t"))
 
     proj = _apps_workspace(tmp_path, "")  # placeholder; overwrite manifest + app below
@@ -763,7 +763,7 @@ def test_apply_project_filter_targets_one(tmp_path: Path, monkeypatch):
     _two_projects(tmp_path)
 
     runner = CliRunner()
-    result = runner.invoke(cli, ["apply", str(tmp_path), "--ontology", "Two", "--yes"])
+    result = runner.invoke(cli, ["apply", str(tmp_path), "--project", "Two", "--yes"])
     assert result.exit_code == 0, result.output
     preds = {s["output_predicate"] for s in fake.saved}
     assert preds == {"b"}  # only project Two's concept
@@ -775,9 +775,9 @@ def test_apply_unknown_project_fails(tmp_path: Path, monkeypatch):
     _two_projects(tmp_path)
 
     runner = CliRunner()
-    result = runner.invoke(cli, ["apply", str(tmp_path), "--ontology", "Nope", "--yes"])
+    result = runner.invoke(cli, ["apply", str(tmp_path), "--project", "Nope", "--yes"])
     assert result.exit_code == 2
-    assert "unknown ontology" in result.output
+    assert "unknown project" in result.output
     assert fake.saved == []
 
 
@@ -1001,7 +1001,7 @@ def _described(export_dict, tree, description):
 def _recording_px(export):
     fake = _FakePx(export)
     fake.ontology_rows = []
-    fake.save_ontology = lambda oid, name, description=None: (
+    fake.save_project = lambda oid, name, description=None: (
         fake.ontology_rows.append((oid, name, description)), oid or "NEWID")[1]
     return fake
 
@@ -1020,7 +1020,7 @@ def test_apply_creates_an_ontology_with_its_description(tmp_path: Path, export_d
     _wire(monkeypatch, fake)
     _pull(CliRunner(), tmp_path)
     _edit_manifest(tmp_path, lambda m: m["ontology"].pop("id"))
-    fake.list_ontologies = lambda: []
+    fake.list_projects = lambda: []
 
     result = CliRunner().invoke(cli, ["apply", str(tmp_path), "--yes"])
 
@@ -1034,12 +1034,12 @@ def test_apply_updates_a_changed_description_keeping_the_live_name(
     _wire(monkeypatch, fake)
     _pull(CliRunner(), tmp_path)
     _edit_manifest(tmp_path, lambda m: m["ontology"].update(description="New text", name="Renamed"))
-    fake.list_ontologies = lambda: [{"id": "abc123", "name": "Al Dente Supply Chain"}]
+    fake.list_projects = lambda: [{"id": "abc123", "name": "Al Dente Supply Chain"}]
 
     result = CliRunner().invoke(cli, ["apply", str(tmp_path), "--yes"])
 
     assert result.exit_code == 0, result.output
-    assert "ontology description" in result.output
+    assert "project description" in result.output
     assert fake.ontology_rows == [("abc123", "Al Dente Supply Chain", "New text")]
 
 
@@ -1074,7 +1074,7 @@ def test_adopting_a_same_name_ontology_syncs_its_description(
     _wire(monkeypatch, fake)
     _pull(CliRunner(), tmp_path)
     _edit_manifest(tmp_path, lambda m: m["ontology"].pop("id"))
-    fake.list_ontologies = lambda: [
+    fake.list_projects = lambda: [
         {"id": "abc123", "name": "Al Dente Supply Chain", "description": "Stale"}
     ]
 

@@ -18,9 +18,9 @@ from prometheux_cli.loader import load_workspace
 
 def _notes():
     return [
-        {"id": "n1", "scope": "ontology", "scope_id": "pid1", "kind": "fact",
+        {"id": "n1", "scope": "project", "scope_id": "pid1", "kind": "fact",
          "activation": "retrieved", "title": "Customer risk", "text": "# Customer risk\nHigh churn.\n"},
-        {"id": "n2", "scope": "ontology", "scope_id": "pid1", "kind": "rule",
+        {"id": "n2", "scope": "project", "scope_id": "pid1", "kind": "rule",
          "activation": "always", "title": None, "text": "Always flag negative balances."},
     ]
 
@@ -75,8 +75,8 @@ class _FakePx:
         self._notes = notes
 
     def list_context_notes(self, scope, scope_id=None, kinds=None):
-        # Server speaks 'ontology'; global asks with scope_id None.
-        if scope == "ontology" and scope_id == "pid1":
+        # Global asks with scope_id None.
+        if scope == "project" and scope_id == "pid1":
             return self._notes
         return []
 

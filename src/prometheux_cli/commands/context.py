@@ -29,18 +29,18 @@ def context() -> None:
 @context.command("search")
 @click.argument("query")
 @click.option("--scope", default="global", type=click.Choice(["global", "project"]),
-              help="Context scope to search. `project` = one ontology (needs --ontology).")
-@click.option("--ontology", "ontology_id", default=None, help="Ontology id when --scope project.")
+              help="Context scope to search. `project` = one project (needs --project).")
+@click.option("--project", "project_id", default=None, help="Project id when --scope project.")
 @click.option("--top-k", "top_k", default=10, show_default=True, help="Max results.")
-def context_search(query: str, scope: str, ontology_id: str, top_k: int) -> None:
+def context_search(query: str, scope: str, project_id: str, top_k: int) -> None:
     """Semantic search across saved context notes."""
-    if scope == "project" and not ontology_id:
+    if scope == "project" and not project_id:
         click.echo(click.style("FAIL", fg="red", bold=True)
-                   + ": --scope project requires --ontology <id>.", err=True)
+                   + ": --scope project requires --project <id>.", err=True)
         sys.exit(1)
     try:
         px, url, _ = connected_sdk(require_token=True)
-        notes = px.search_context_notes(query, scope, scope_id=ontology_id, top_k=top_k) or []
+        notes = px.search_context_notes(query, scope, scope_id=project_id, top_k=top_k) or []
     except (SdkError, Exception) as exc:  # noqa: BLE001
         click.echo(click.style("FAIL", fg="red", bold=True) + f": {exc}", err=True)
         sys.exit(1)
@@ -60,16 +60,15 @@ def write_pulled_context_group(px, *, scope: str, scope_id, root: Path, out_dir:
                                manifest_name: str = "pulled.context.md") -> int:
     """Pull the notes for one (scope, scope_id) into a `.context.md` set + seed state.
 
-    ``scope`` is the CLI frontmatter scope (``project`` | ``global``); the server
-    speaks ``ontology`` for project scope, so it's mapped here. Writes the manifest
+    ``scope`` is the CLI frontmatter scope (``project`` | ``global``), which is
+    also what the server speaks. Writes the manifest
     and body files under ``out_dir`` and merges the seeded idempotency state into
     ``root/.px/context-state.json`` so a following `px context apply` is a no-op.
     Returns the number of notes written (0 when there are none). Shared by
     `px pull` (project scope) and `px context pull` (global scope).
     """
-    server_scope = "ontology" if scope == "project" else "global"
     try:
-        notes = px.list_context_notes(server_scope, scope_id) or []
+        notes = px.list_context_notes(scope, scope_id) or []
     except Exception:  # noqa: BLE001 - context is optional; never fail the pull over it
         return 0
 
@@ -97,14 +96,14 @@ def write_pulled_context_group(px, *, scope: str, scope_id, root: Path, out_dir:
 
 @context.command("pull")
 @click.option("--out", "out", default=".", type=click.Path(path_type=Path), help="Workspace directory.")
-@click.option("--ontology", "ontology_id", default=None,
-              help="Also pull this ontology's project-scoped notes into its directory.")
-def context_pull(out: Path, ontology_id: str) -> None:
-    """Pull global context notes into ./context (and, with --ontology, that ontology's notes).
+@click.option("--project", "project_id", default=None,
+              help="Also pull this project's project-scoped notes into its directory.")
+def context_pull(out: Path, project_id: str) -> None:
+    """Pull global context notes into ./context (and, with --project, that project's notes).
 
     Global notes land in `<workspace>/context/pulled.context.md`; the idempotency
     state is seeded so the next `px context apply` reports no changes. `px pull`
-    already pulls an ontology's own project-scoped context, so this command's main
+    already pulls a project's own project-scoped context, so this command's main
     job is the workspace-global layer.
     """
     root = find_workspace_root(out.resolve())
@@ -126,16 +125,16 @@ def context_pull(out: Path, ontology_id: str) -> None:
         if total else "No global context notes to pull."
     )
 
-    if ontology_id:
+    if project_id:
         workspace = load_workspace(root)
-        onto = next((o for o in workspace.ontologies if o.id == ontology_id), None)
-        out_dir = (onto.directory / "context") if (onto and onto.directory) else (root / "context" / ontology_id)
-        n = write_pulled_context_group(px, scope="project", scope_id=ontology_id,
+        onto = next((o for o in workspace.ontologies if o.id == project_id), None)
+        out_dir = (onto.directory / "context") if (onto and onto.directory) else (root / "context" / project_id)
+        n = write_pulled_context_group(px, scope="project", scope_id=project_id,
                                        root=root, out_dir=out_dir)
         click.echo(
             (click.style("Pulled", fg="green", bold=True)
-             + f" {n} project note(s) for {ontology_id} to {out_dir}.")
-            if n else f"No project context notes for {ontology_id}."
+             + f" {n} project note(s) for {project_id} to {out_dir}.")
+            if n else f"No project context notes for {project_id}."
         )
     click.echo("Next: `px context apply` (should report no changes)")
 
@@ -337,9 +336,7 @@ def _reconcile_with_server(px, notes, state) -> int:
         ids: set = set()
         ok = False
         try:
-            # Manifests use `project`; the server/SDK speak `ontology`.
-            server_scope = "ontology" if scope == "project" else scope
-            data = px.list_context_notes(server_scope, scope_id)
+            data = px.list_context_notes(scope, scope_id)
             if isinstance(data, dict):
                 data = data.get("data")
             if isinstance(data, list):
