@@ -22,8 +22,12 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        python-version: ["3.9", "3.11", "3.13"]
+        python-version: ["3.11", "3.13"]
         include:
+          # actions/python-versions has no 3.9 build for Ubuntu 26.04, which
+          # ubuntu-latest now resolves to, so 3.9 runs on 24.04.
+          - os: ubuntu-24.04
+            python-version: "3.9"
           # Min + max Python on the other first-class platforms.
           - os: windows-latest
             python-version: "3.9"
