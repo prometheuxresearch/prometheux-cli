@@ -97,7 +97,7 @@ px login --url https://api.prometheux.ai/jarvispy/<org>/<user> --token <JWT>
 - The default URL is `http://localhost:8000` (local dev; token `devtoken`).
 
 **URL shape:** the base URL is `.../jarvispy/<org>/<user>` with **no** `/api` suffix — the SDK
-appends `/api/v1` itself. Example accounts: `.../prometheux/mozart`, `.../prometheux/staging`.
+appends `/api/v1` itself. Example: `.../jarvispy/acme/alice`.
 
 ---
 

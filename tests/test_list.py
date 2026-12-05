@@ -6,7 +6,7 @@ from prometheux_cli.cli import cli
 
 class _FakePx:
     def list_projects(self):
-        return [{"id": "abc123", "name": "Al Dente", "author": "mozart"}]
+        return [{"id": "abc123", "name": "Al Dente", "author": "alice"}]
 
     def list_all_apps(self):
         return [{"id": "app-1", "name": "Risk", "project_name": "Al Dente", "status": "draft"}]

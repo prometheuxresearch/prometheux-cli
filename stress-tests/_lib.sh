@@ -9,7 +9,7 @@
 # assertion helpers with a PASS/FAIL exit code.
 #
 # Env knobs:
-#   JARVISPY_URL   platform base URL, e.g. https://api.prometheux.ai/jarvispy/prometheux/staging  (required)
+#   JARVISPY_URL   platform base URL, e.g. https://api.prometheux.ai/jarvispy/<org>/<user>  (required)
 #   PMTX_TOKEN     JWT for that account                                                            (required)
 #   PX             path to the px binary (default: `px` on PATH, else repo .venv/bin/px)
 #   PX_FRESH=1     start a brand-new project this run (creates an orphan on the account; see below)
@@ -59,7 +59,7 @@ die()  { printf '%sFATAL%s %s\n' "$C_RED" "$C_RST" "$*" >&2; exit 2; }
 
 # --- auth guard -------------------------------------------------------------
 require_auth() {
-  [[ -n "${JARVISPY_URL:-}" ]] || die "JARVISPY_URL is not set (e.g. https://api.prometheux.ai/jarvispy/prometheux/staging)"
+  [[ -n "${JARVISPY_URL:-}" ]] || die "JARVISPY_URL is not set (e.g. https://api.prometheux.ai/jarvispy/<org>/<user>)"
   [[ -n "${PMTX_TOKEN:-}"  ]] || die "PMTX_TOKEN is not set (your account JWT)"
   export JARVISPY_URL PMTX_TOKEN
   info "account: ${JARVISPY_URL}"
