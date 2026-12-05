@@ -33,7 +33,7 @@ dependencies = [
     # and `px stop` use to stop one suite's evaluations.
     # 0.4.12 keeps connections alive while an evaluation runs, without which a
     # router may drop them and a large `px test --jobs` loses answers.
-    "prometheux_chain>=1.0.0",
+    "prometheux_chain>=0.5.0",
 ]
 
 [project.optional-dependencies]

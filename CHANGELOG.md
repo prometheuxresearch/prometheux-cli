@@ -14,10 +14,10 @@ would break a script.
      version and open a fresh [Unreleased] section above it. The release workflow
      publishes the matching section as the GitHub Release notes. -->
 
-## [1.0.0] - 2026-11-30
+## [0.5.0] - 2026-12-05
 
 The platform now calls ontologies **projects** everywhere a user sees them. `px` follows,
-with no aliases for the old names. Requires `prometheux_chain>=1.0.0` and a platform that
+with no aliases for the old names. Requires `prometheux_chain>=0.5.0` and a platform that
 serves `/api/v1/projects`.
 
 ### Changed
