@@ -14,6 +14,10 @@ would break a script.
      version and open a fresh [Unreleased] section above it. The release workflow
      publishes the matching section as the GitHub Release notes. -->
 
+### Added
+- `px logout` deletes the credentials `px login` stored. `--revoke` also revokes the token on
+  the platform; if that fails, the credentials are kept and the command exits 1.
+
 ## [0.5.0] - 2026-12-05
 
 The platform now calls ontologies **projects** everywhere a user sees them. `px` follows,

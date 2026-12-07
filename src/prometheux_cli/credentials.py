@@ -48,6 +48,15 @@ def save(url: str, token: str) -> Path:
     return path
 
 
+def clear() -> bool:
+    """Delete the credential file. Returns whether there was one to delete."""
+    try:
+        config_path().unlink()
+    except FileNotFoundError:
+        return False
+    return True
+
+
 def resolve_url() -> str:
     return os.environ.get(ENV_URL) or load().get("url") or DEFAULT_URL
 

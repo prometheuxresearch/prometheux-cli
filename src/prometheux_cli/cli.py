@@ -15,6 +15,7 @@ from .commands import delete as delete_cmd
 from .commands import init as init_cmd
 from .commands import list as list_cmd
 from .commands import login as login_cmd
+from .commands import logout as logout_cmd
 from .commands import plan as plan_cmd
 from .commands import playbook as playbook_cmd
 from .commands import policy as policy_cmd
@@ -55,6 +56,7 @@ def cli() -> None:
 cli.add_command(init_cmd.init)
 cli.add_command(validate_cmd.validate)
 cli.add_command(login_cmd.login)
+cli.add_command(logout_cmd.logout)
 cli.add_command(pull_cmd.pull)
 cli.add_command(list_cmd.list_, name="list")
 cli.add_command(delete_cmd.delete)
