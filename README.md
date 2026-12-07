@@ -95,6 +95,8 @@ px login --url https://api.prometheux.ai/jarvispy/<org>/<user> --token <JWT>
   ```
 - `--no-verify` stores the credentials without the live auth check.
 - The default URL is `http://localhost:8000` (local dev; token `devtoken`).
+- `px logout` removes the stored credentials; `px logout --revoke` also revokes the token on
+  the platform.
 
 **URL shape:** the base URL is `.../jarvispy/<org>/<user>` with **no** `/api` suffix — the SDK
 appends `/api/v1` itself. Example: `.../jarvispy/acme/alice`.
@@ -166,6 +168,16 @@ Authenticate and store URL + token. See [Authenticate](#authenticate).
 | `--url TEXT` | Platform URL (default `http://localhost:8000`). |
 | `--token TEXT` | API token; omit to be prompted (hidden input). |
 | `--no-verify` | Skip the live auth check. |
+
+### `px logout`
+Delete the credentials `px login` stored in `~/.prometheux/config.json`. With nothing stored it
+says so and exits 0. The token stays valid on the platform, since it may also be in use
+elsewhere (CI, other tools), unless you pass `--revoke`. If `PMTX_TOKEN` is set in the
+environment, `px` stays authenticated with it, and `px logout` says so.
+
+| Option | Meaning |
+|---|---|
+| `--revoke` | Revoke the stored token on the platform first. If that fails, the credentials are kept and `px logout` exits 1. |
 
 ### `px pull [PROJECT]`
 Export a live project into `ontologies/<slug>/` (concepts → body + `.meta.yaml`, datasources,
@@ -618,7 +630,7 @@ JARVISPY_URL=... PMTX_TOKEN=... PG_PASSWORD=... px apply -y
 ```
 src/prometheux_cli/
   cli.py            # `px` entry point (click)
-  commands/         # init, validate, login, pull, plan, apply, run, test, status, delete, context
+  commands/         # init, validate, login, logout, pull, plan, apply, run, test, status, delete, context
   validation.py     # offline schema + structural engine
   testcases.py      # `px test` case files (*.test.yaml) and the JUnit report
   reshape.py        # export dict -> file tree (pull)

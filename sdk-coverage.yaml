@@ -28,7 +28,6 @@ not_exposed:
   # API tokens / account
   issue_token: {reason: gap, area: account, note: "Issue an API token (e.g. for CI)."}
   list_tokens: {reason: gap, area: account, note: "List your active API tokens."}
-  revoke_token: {reason: gap, area: account, note: "Revoke the current token (logout)."}
   revoke_specific_token: {reason: gap, area: account, note: "Revoke one token by id."}
   revoke_all_tokens: {reason: gap, area: account, note: "Revoke every token (logout everywhere)."}
   get_role: {reason: gap, area: account, note: "Your role on the platform (a whoami)."}

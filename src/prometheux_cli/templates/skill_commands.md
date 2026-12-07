@@ -14,6 +14,8 @@
 - **`px login`** — store + verify platform URL/token in `~/.prometheux/config.json`.
   `--url TEXT` (default `http://localhost:8000`), `--token TEXT` (prompted if omitted),
   `--no-verify`. In CI, set `JARVISPY_URL` + `PMTX_TOKEN` instead.
+- **`px logout`** — delete the stored credentials. `--revoke` also revokes the token on the
+  platform (kept, exit 1, if that fails).
 - **`px pull [PROJECT]`** — export a live project id into `./ontologies/<slug>/` (with no
   PROJECT, list the projects you can pull). `--out PATH`, `--slug TEXT`, `--with-files`
   (download uploaded file-datasource content so the project round-trips on another account).
