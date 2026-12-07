@@ -14,6 +14,8 @@ would break a script.
      version and open a fresh [Unreleased] section above it. The release workflow
      publishes the matching section as the GitHub Release notes. -->
 
+## [0.6.0] - 2026-12-07
+
 ### Added
 - `px logout` deletes the credentials `px login` stored. `--revoke` also revokes the token on
   the platform; if that fails, the credentials are kept and the command exits 1.
