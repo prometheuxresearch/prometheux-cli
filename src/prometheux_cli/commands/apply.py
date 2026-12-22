@@ -62,8 +62,15 @@ from .plan import _render
 @click.option("--no-context", "no_context", is_flag=True,
               help="Do not apply the project-scoped context layer of the applied projects "
                    "(apply it separately with `px context apply`).")
+@click.option("--confirm-impact", "confirm_impact", is_flag=True,
+              help="Save concepts even when the platform refuses because the new version "
+                   "drops columns other concepts read (those concepts break on their next run).")
+@click.option("--override-global", "override_global", is_flag=True,
+              help="Let a project concept replace the global concept of the same name in "
+                   "that project.")
 def apply(path: Path, project_selectors, assume_yes: bool, prune: bool, no_snapshot: bool,
-          with_files: bool, no_context: bool) -> None:
+          with_files: bool, no_context: bool, confirm_impact: bool,
+          override_global: bool) -> None:
     """Apply the workspace to the platform.
 
     Shows the same diff as `px plan`, then (after confirmation) creates/updates
@@ -142,10 +149,14 @@ def apply(path: Path, project_selectors, assume_yes: bool, prune: bool, no_snaps
     # id changed (e.g. recreated on a different account).
     id_remap: Dict[str, str] = {}
     skipped: Dict[str, List[str]] = {}
+    # Only the flags given: an older SDK has no such arguments.
+    save_flags = {name: True for name, given in (("confirm_impact", confirm_impact),
+                                                 ("override_global", override_global)) if given}
     for ontology, result, original_id in jobs:
         ontology_skips = _apply_ontology(
             px, ontology, result, prune=prune, snapshot=not no_snapshot,
-            resolve_notes=resolve_notes, original_id=original_id, id_remap=id_remap)
+            resolve_notes=resolve_notes, original_id=original_id, id_remap=id_remap,
+            save_flags=save_flags)
         if ontology_skips:
             skipped[ontology.name] = ontology_skips
 
@@ -205,7 +216,8 @@ def _export(px, ontology: LocalOntology):
 
 
 def _apply_ontology(px, ontology: LocalOntology, result: PlanResult, *, prune: bool, snapshot: bool,
-                   resolve_notes=None, original_id=None, id_remap=None) -> None:
+                   resolve_notes=None, original_id=None, id_remap=None,
+                   save_flags=None) -> None:
     click.echo(f'\nApplying "{ontology.name}"…')
 
     # Create the ontology first if it is brand-new, and persist the id to disk.
@@ -252,6 +264,7 @@ def _apply_ontology(px, ontology: LocalOntology, result: PlanResult, *, prune: b
         for concept in pending:
             kwargs = concept_save_kwargs(concept, update=concept.predicate in updates,
                                          datasource_binds=ds_binds, ontology_id=ontology.id)
+            kwargs.update(save_flags or {})
             try:
                 if is_generative(concept):
                     _save_generative_concept(px, ontology, concept, kwargs, resolve_notes)
@@ -270,7 +283,8 @@ def _apply_ontology(px, ontology: LocalOntology, result: PlanResult, *, prune: b
                 # A genuine save error (parse, conflict, …) still aborts fast.
                 click.echo(
                     click.style("FAIL", fg="red", bold=True)
-                    + f": save of concept {concept.predicate} failed: {exc}",
+                    + f": save of concept {concept.predicate} failed: {exc}"
+                    + _confirmation_hint(exc),
                     err=True,
                 )
                 sys.exit(1)
@@ -324,6 +338,20 @@ def _apply_ontology(px, ontology: LocalOntology, result: PlanResult, *, prune: b
     if stale:
         click.echo(f"  downstream now stale: {', '.join(sorted(stale))} — `px run` to rebuild.")
     return skipped
+
+
+_CONFIRMING_FLAG = {
+    "SHAPE_IMPACT": "--confirm-impact",
+    "GLOBAL_OVERRIDE": "--override-global",
+}
+
+
+def _confirmation_hint(exc: Exception) -> str:
+    """How to go ahead with a save the platform refused until confirmed, or ""."""
+    flag = _CONFIRMING_FLAG.get(getattr(exc, "error_code", None))
+    if not flag:
+        return ""
+    return f"\n  Re-run with {flag} to save it anyway, once you have checked what it says."
 
 
 def _remap_app_project_ids(definition: dict, id_remap, owning_id=None) -> dict:

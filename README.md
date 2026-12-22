@@ -242,6 +242,8 @@ Creates the project if new; snapshots each project first (best-effort).
 | `--prune` | Also delete concepts present on the server but absent from files. |
 | `--no-snapshot` | Do not snapshot each project before applying. |
 | `--with-files` | Re-upload file datasources even when an identical one already exists (refresh content). New files always upload. |
+| `--confirm-impact` | Save concepts the platform refused because the new version drops columns other concepts read. |
+| `--override-global` | Let a project concept replace the global concept of the same name in that project. |
 
 Behavior notes:
 - **Deletions are safe by default** — a concept isn't deleted just because its file vanished;
@@ -253,6 +255,13 @@ Behavior notes:
   (a source defect, or a dep not in this apply) is **skipped** with a warning; the rest of the
   project, the ontology schema, and apps still apply, and the run exits non-zero with a skip summary.
   A genuine error (parse, conflict) still aborts fast.
+- **Some saves wait for confirmation.** The platform refuses a concept that would drop or
+  rename columns other concepts read (they would break on their next run), and a project
+  concept named like a global one (the project would read its copy instead, and stop
+  following the global). `px apply` stops with the platform's message, which names each
+  concept that would break, and the flag that confirms it: re-run with `--confirm-impact` or
+  `--override-global` only once you mean it. Keeping a concept's columns and adding new ones
+  after them needs no confirmation.
 - Cross-account port: a recreated project's new id is written back to `prometheux.yaml`, and
   app `ontology.id` references + `disk/results/<id>` sibling-output paths are retargeted at the
   new project automatically.
