@@ -100,6 +100,7 @@ not_exposed:
   read_expected_csv: {reason: helper, note: "CSV reader check_program uses."}
   analyze_program: {reason: helper, note: "Program analysis used while saving concepts."}
   parse_binds: {reason: helper, note: "Bind parsing used while saving concepts."}
+  ConceptConflictError: {reason: helper, note: "What save_concept raises for a refusal; px apply reads its error_code to name the flag that confirms it."}
   build_bind: {reason: helper, note: "Builds a bind annotation string."}
   list_sheets: {reason: helper, note: "Sheet discovery while connecting a spreadsheet source."}
   sync_inbox: {reason: internal, note: "Reconciles the local share vault; runs as part of share calls."}

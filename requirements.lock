@@ -125,9 +125,9 @@ jsonschema-specifications==2025.9.1 \
     --hash=sha256:98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe \
     --hash=sha256:b540987f239e745613c7a9176f3edb72b832a4ac465cf02712288397832b5e8d
     # via jsonschema
-prometheux-chain==0.4.11 \
-    --hash=sha256:4ec64ad329453c62182005a58e47673c872d6634d939ab63a568f97937df2462 \
-    --hash=sha256:f03800e598e8873a081f54b4cd25d4395fa293414c1570bce53f61caf3ece824
+prometheux-chain==0.5.1 \
+    --hash=sha256:d215c0703bf0196255b6e652669fa90a86706065349d31b72a86d2024e151539 \
+    --hash=sha256:f42e581db7406c659aa70a7df8f5c495cb4f2b900fdceb6356d7cb02d7cfcb39
     # via prometheux (pyproject.toml)
 pyyaml==6.0.3 \
     --hash=sha256:00c4bdeba853cc34e7dd471f16b4114f4162dc03e6b7afcc2128711f0eca823c \
