@@ -399,6 +399,67 @@ def test_apply_no_context_flag_skips_context(tmp_path: Path, export_dict, monkey
     assert "run `px context apply`" in result.output
 
 
+class _Refusal(Exception):
+    """Stands in for the SDK's ConceptConflictError: a message and an error_code."""
+
+    def __init__(self, message, error_code):
+        super().__init__(message)
+        self.error_code = error_code
+
+
+def _edit_customer(concepts: Path) -> None:
+    body = concepts / "customer.vadalog"
+    body.write_text(body.read_text() + "\ncustomer(Id, Name) :- extra(Id, Name).\n")
+
+
+def test_apply_names_the_flag_that_confirms_a_refused_save(tmp_path: Path, export_dict,
+                                                           monkeypatch, pulls_tree):
+    fake = _FakePx(export_dict)
+    fake.save_concept = lambda **kwargs: (_ for _ in ()).throw(_Refusal(
+        "Saving 'customer' without Name breaks the 1 concept that reads it.", "SHAPE_IMPACT"))
+    _wire(monkeypatch, fake)
+    runner = CliRunner()
+    _edit_customer(_pull(runner, tmp_path))
+
+    result = runner.invoke(cli, ["apply", str(tmp_path), "--yes"])
+    assert result.exit_code == 1
+    assert "breaks the 1 concept that reads it" in result.output
+    assert "Re-run with --confirm-impact" in result.output
+
+
+def test_apply_names_confirm_impact_for_a_global_impact_refusal(tmp_path: Path, export_dict,
+                                                              monkeypatch, pulls_tree):
+    fake = _FakePx(export_dict)
+    fake.save_concept = lambda **kwargs: (_ for _ in ()).throw(_Refusal(
+        "Saving 'customer' changes concepts that read the global one.", "GLOBAL_IMPACT"))
+    _wire(monkeypatch, fake)
+    runner = CliRunner()
+    _edit_customer(_pull(runner, tmp_path))
+
+    result = runner.invoke(cli, ["apply", str(tmp_path), "--yes"])
+    assert result.exit_code == 1
+    assert "Re-run with --confirm-impact" in result.output
+
+
+def test_apply_sends_the_confirmations_only_when_given(tmp_path: Path, export_dict,
+                                                       monkeypatch, pulls_tree):
+    fake = _FakePx(export_dict)
+    _wire(monkeypatch, fake)
+    runner = CliRunner()
+    _edit_customer(_pull(runner, tmp_path))
+
+    assert runner.invoke(cli, ["apply", str(tmp_path), "--yes"]).exit_code == 0
+    assert all("confirm_impact" not in s and "override_global" not in s for s in fake.saved)
+
+    _edit_customer(tmp_path / "ontologies" / "al-dente-supply-chain" / "concepts")
+    fake.saved.clear()
+    result = runner.invoke(cli, ["apply", str(tmp_path), "--yes",
+                                 "--confirm-impact", "--override-global"])
+    assert result.exit_code == 0, result.output
+    assert fake.saved and all(s["confirm_impact"] is True and s["override_global"] is True
+                              for s in fake.saved)
+
+
 def test_apply_abort_without_yes(tmp_path: Path, export_dict, monkeypatch, pulls_tree):
     fake = _FakePx(export_dict)
     _wire(monkeypatch, fake)

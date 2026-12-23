@@ -14,6 +14,19 @@ would break a script.
      version and open a fresh [Unreleased] section above it. The release workflow
      publishes the matching section as the GitHub Release notes. -->
 
+## [0.6.1] - 2026-12-23
+
+### Added
+- `px apply --confirm-impact` saves a concept the platform refused because the new version
+  drops or renames columns other concepts read; `px apply --override-global` lets a project
+  concept replace the global concept of the same name. Without them, `px apply` stops on such
+  a refusal with the platform's message and names the flag that confirms it.
+
+### Changed
+- Requires `prometheux_chain>=0.5.1`, which takes these confirmations on `save_concept` and
+  reports such a refusal as `ConceptConflictError` (with its code and the concepts that would
+  break) instead of a raw `HTTP Error 409`.
+
 ## [0.6.0] - 2026-12-07
 
 ### Added

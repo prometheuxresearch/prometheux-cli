@@ -24,7 +24,11 @@
 - **`px apply [PATH]`** — apply over REST (snapshot-first, confirm prompt). `-p/--project`
   (repeatable), `-y/--yes`, `--prune` (delete server concepts absent locally), `--no-snapshot`,
   `--with-files` (force re-upload of file datasources), `--no-context` (skip the projects'
-  project-scoped context layer).
+  project-scoped context layer), `--confirm-impact` (save a concept the platform refused
+  because it drops columns other concepts read), `--override-global` (let a project concept
+  replace the global one of the same name). Pass those two only after the user has read the
+  refusal and agreed: keeping a concept's columns, and building on a global concept under
+  another name, need neither.
 - **`px context apply [PATH]`** — apply the context layer from `*.context.md` manifests
   (idempotent via `.px/context-state.json`; commit that file). `-y/--yes`, `--prune` (delete
   notes no longer in any manifest).
